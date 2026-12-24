@@ -1,0 +1,30 @@
+name: Montar portal dos frames prontos
+on:
+  workflow_dispatch:
+jobs:
+  montar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: frames-*
+          path: frames
+          merge-multiple: true
+          run-id: 51669867961
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Conferir frames e montar video
+        run: |
+          ls frames | wc -l
+          test "$(ls frames | wc -l)" = "864"
+          ffmpeg -y -framerate 24 -i frames/frame_%04d.png -i entrada/audio-final-36s.wav -c:v libx264 -pix_fmt yuv420p -r 24 -c:a aac -b:a 160k -t 36 portal-dentro-portal-480p.mp4
+          ffprobe -v error -show_entries format=duration -show_entries stream=width,height,r_frame_rate,codec_type -of default=noprint_wrappers=1 portal-dentro-portal-480p.mp4
+          ls -lh portal-dentro-portal-480p.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: portal-dentro-portal-480p
+          path: portal-dentro-portal-480p.mp4
+          retention-days: 7
